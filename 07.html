@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>S6 Mock Exam 07 (Section A) 實戰計時與策略對比系統</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", Arial, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 16px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 16px;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border-radius: 14px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        header h1 { font-size: 1.6rem; margin-bottom: 4px; }
+        header p { font-size: 0.85rem; opacity: 0.9; }
+
+        .mode-nav {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .nav-tab {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 30px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.15s;
+        }
+        .nav-tab.active { background: var(--primary); color: white; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 16px;
+        }
+
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .control-group { display: flex; flex-direction: column; gap: 6px; }
+        .control-group label { font-weight: 600; font-size: 0.85rem; color: var(--text-muted); }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .btn {
+            min-height: 44px;
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            color: var(--text-main);
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .timer-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .timer-box {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+        }
+        .timer-box.main-timer { border-top: 5px solid var(--primary-light); }
+        .timer-box.q-timer { border-top: 5px solid var(--success); }
+        .timer-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; text-transform: uppercase; }
+        .timer-display { font-size: 3.2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-main); margin-bottom: 4px; }
+        .q-badge { font-size: 1.15rem; font-weight: 700; color: var(--primary); background: #e0e7ff; padding: 4px 16px; border-radius: 20px; display: inline-block; margin-bottom: 8px; }
+
+        .action-container { text-align: center; margin: 16px 0; }
+        .big-btn {
+            width: 100%;
+            max-width: 550px;
+            min-height: 64px;
+            font-size: 1.35rem;
+            font-weight: 800;
+            border-radius: 35px;
+            border: none;
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 8px 16px -2px rgba(0,0,0,0.12);
+        }
+        .big-btn:active { transform: scale(0.98); }
+        .btn-start { background: var(--success); color: white; }
+        .btn-next { background: var(--primary-light); color: white; }
+        .btn-skip { background: #e2e8f0; color: #475569; }
+        .btn-finish { background: var(--danger); color: white; }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; background: white; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.9rem; -webkit-user-select: text; user-select: text; }
+        th { background: #f1f5f9; font-weight: 600; color: var(--text-muted); position: sticky; top: 0; }
+
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .summary-card { background: white; padding: 14px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary-light); }
+        .summary-card h3 { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px; }
+        .summary-card .value { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+
+        .abandon-box { background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; padding: 16px; margin-top: 16px; }
+        .abandon-box h2 { font-size: 1rem; color: var(--danger); margin-bottom: 4px; }
+
+        .badge-status { padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; display: inline-block; }
+        .status-ok { background: #dcfce7; color: #166534; }
+        .status-warn { background: #fef3c7; color: #92400e; }
+        .status-alert { background: #fee2e2; color: #991b1b; }
+        .status-skip { background: #f1f5f9; color: #475569; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>S6 Mock Exam 07 (Section A) 實戰計時與策略對比系統</h1>
+        <p>📱 iPad 專用優化版 · 限時 45 分鐘專攻 Section A (Q1–Q30) · 支援外接鍵盤與自動診斷</p>
+    </header>
+
+    <!-- 模式切換導航 -->
+    <div class="mode-nav">
+        <button class="nav-tab active" id="tab-strategy" onclick="switchMode('strategy')">📖 查看作答策略</button>
+        <button class="nav-tab" id="tab-timer" onclick="switchMode('timer')">⏱️ Section A 45分鐘計時器</button>
+    </div>
+
+    <!-- 目標設定卡片 -->
+    <div class="card controls-row">
+        <div class="control-group">
+            <label>試卷模式：</label>
+            <div style="font-weight: 700; color: var(--primary); padding: 8px 0;">S6 Mock Exam 07 (Section A 純 30 題)</div>
+        </div>
+
+        <div class="control-group" id="level-control-group">
+            <label>設定目標等級 (比對基準)：</label>
+            <div class="btn-group" id="level-selector">
+                <button class="btn" onclick="setLevel('L2')">Level 2</button>
+                <button class="btn" onclick="setLevel('L3')">Level 3</button>
+                <button class="btn active" onclick="setLevel('L4')">Level 4</button>
+                <button class="btn" onclick="setLevel('L5')">Level 5+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 模式一：策略查看區 ==================== -->
+    <div id="section-strategy">
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h3>建議作答題數 (Section A)</h3>
+                <div class="value" id="stat-target-questions">26 / 30 題</div>
+            </div>
+            <div class="summary-card">
+                <h3>Section A 目標命中</h3>
+                <div class="value" id="stat-target-correct">24 – 26 題</div>
+            </div>
+            <div class="summary-card">
+                <h3>Section A 建議總限時</h3>
+                <div class="value" id="stat-total-limit">45 分鐘</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="font-size: 1.15rem; color: var(--primary); margin-bottom: 8px;">📌 45 分鐘實戰作答節奏與策略指引</h2>
+            <ul style="padding-left: 20px;" id="strategy-timeline"></ul>
+        </div>
+
+        <div class="card">
+            <h2 style="font-size: 1.15rem; color: var(--primary); margin-bottom: 12px;">📋 本卷 Section A 逐題配時與解題技巧清單 (<span id="table-level-title">Level 4</span>)</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">題號</th>
+                            <th style="width: 25%;">課題 / 題型</th>
+                            <th style="width: 15%;">建議作答時間</th>
+                            <th style="width: 50%;">解題與 fx-50FH 按機技巧</th>
+                        </tr>
+                    </thead>
+                    <tbody id="questions-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="abandon-box" id="abandon-container">
+            <h2 id="abandon-title">⚠️ 建議果斷放棄 / 填卡猜答題號</h2>
+            <p id="abandon-desc" style="font-size: 0.9rem; margin-bottom: 6px;"></p>
+            <p><strong>題目清單：</strong><span id="abandon-questions" style="font-weight: 700; color: var(--danger);"></span></p>
+        </div>
+    </div>
+
+    <!-- ==================== 模式二：做卷計時器區 ==================== -->
+    <div id="section-timer" class="hidden">
+        <!-- 未開始狀態 -->
+        <div id="timer-idle-panel" class="card" style="text-align: center; padding: 40px 16px;">
+            <h2 style="color: var(--primary); margin-bottom: 10px;">準備開始操練 S6 Mock Exam 07 (Section A)</h2>
+            <p style="color: var(--text-muted); max-width: 600px; margin: 0 auto 20px auto; font-size: 0.95rem;">
+                目前目標基準：<strong><span id="timer-target-level">Level 4</span></strong>。<br>
+                全卷限時 <strong>45:00</strong>。點擊開始後將由 Q1 開始計時。每做完一題，觸控藍色按鈕或按 iPad 鍵盤 <strong>[空白鍵 Space]</strong> 切換下一題！
+            </p>
+            <button class="big-btn btn-start" onclick="startPractice()">🚀 開始做卷 (由 Q1 開始計時)</button>
+        </div>
+
+        <!-- 進行中狀態 -->
+        <div id="timer-active-panel" class="hidden">
+            <div class="timer-dashboard">
+                <div class="timer-box main-timer">
+                    <div class="timer-label">Section A 剩餘時間 (總限時 45:00)</div>
+                    <div class="timer-display" id="total-time-display">45:00</div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);" id="total-elapsed-text">已用時間：00:00</div>
+                </div>
+
+                <div class="timer-box q-timer">
+                    <div class="timer-label">目前題目計時</div>
+                    <div class="q-badge" id="current-q-badge">Q1 / 30</div>
+                    <div class="timer-display" id="current-q-display" style="color: var(--success);">00:00</div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);" id="current-q-hint">建議配時：約 1.0 分鐘</div>
+                </div>
+            </div>
+
+            <div class="action-container">
+                <button class="big-btn btn-next" id="btn-next-question" onclick="recordAndNext()">
+                    ✅ 完成本題，進入下一題
+                </button>
+                <div style="margin-top: 14px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-skip" onclick="skipQuestion()">⏭️ 跳過此題 (標記稍後重做)</button>
+                    <button class="btn btn-finish" onclick="finishPractice()">🏁 提前交卷 / 查看對比報告</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 診斷報告總表 -->
+        <div id="timer-report-panel" class="card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+                <h2 style="color: var(--primary); font-size: 1.2rem;">📊 Section A 實戰耗時 vs. <span id="report-level-title">Level 4</span> 策略對比報告</h2>
+                <button class="btn" onclick="exportCSV()">📥 匯出 CSV 紀錄</button>
+            </div>
+            
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h3>Section A 總作答時間</h3>
+                    <div class="value" id="report-total-time">00:00</div>
+                </div>
+                <div class="summary-card">
+                    <h3>策略吻合度</h3>
+                    <div class="value" id="report-match-rate" style="color: var(--success);">0%</div>
+                </div>
+                <div class="summary-card">
+                    <h3>超時 / 違規題目</h3>
+                    <div class="value" id="report-overtime-count" style="color: var(--danger);">0 題</div>
+                </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 480px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">題號</th>
+                            <th style="width: 15%;">你的耗時</th>
+                            <th style="width: 18%;">建議時間</th>
+                            <th style="width: 22%;">策略診斷</th>
+                            <th style="width: 35%;">題目建議解法與按機技巧</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-tbody"></tbody>
+                </table>
+            </div>
+
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-start" onclick="resetPractice()">🔄 重新測試本份試卷</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 本份模擬試卷 Section A (Q1–Q30) 完整資料庫[cite: 8, 9]
+    const mockData = {
+        1: { topic: "指數律", timeSec: 60, timeText: "1.0 分鐘", tip: "fx-50FH 代入 x=π 按出數值比對選項[cite: 8, 9]。" },
+        2: { topic: "因式分解", timeSec: 60, timeText: "1.0 分鐘", tip: "存入 π→A、e→B，按題目式比對選項[cite: 8, 9]。" },
+        3: { topic: "解一元二次方程", timeSec: 90, timeText: "1.5 分鐘", tip: "移項化為平方差公式解 x=a 或 x=8-a[cite: 8, 9]。" },
+        4: { topic: "公式主項變換", timeSec: 60, timeText: "1.0 分鐘", tip: "代入 n=π 存入 Memory A 比對選項[cite: 8, 9]。" },
+        5: { topic: "有效數字範圍", timeSec: 45, timeText: "0.8 分鐘", tip: "4 位有效數字概念題，選 [23.495, 23.505)[cite: 8, 9]。" },
+        6: { topic: "恆等式求未知數", timeSec: 75, timeText: "1.2 分鐘", tip: "代入 x=5 消除左方 a 項，一步解 b=8[cite: 8, 9]。" },
+        7: { topic: "二次函數性質", timeSec: 75, timeText: "1.2 分鐘", tip: "代入 k=π 驗算 f(k) 與 f(2-k)[cite: 8, 9]。" },
+        8: { topic: "因式與餘式定理", timeSec: 90, timeText: "1.5 分鐘", tip: "由 P(1)=0 對稱求 P(-1)=2k[cite: 8, 9]。" },
+        9: { topic: "圓錐體積百分比變化", timeSec: 90, timeText: "1.5 分鐘", tip: "1.2(1+x%)^2 = 2.7 一步解 x=50[cite: 8, 9]。" },
+        10: { topic: "複利息計算", timeSec: 75, timeText: "1.2 分鐘", tip: "套公式 50000*[(1+0.09/12)^10 - 1] 直出利息[cite: 8, 9]。" },
+        11: { topic: "一元一次複合不等式", timeSec: 75, timeText: "1.2 分鐘", tip: "移項求交集 x<-4 且 x<-1 得 x<-4[cite: 8, 9]。" },
+        12: { topic: "不等式負數大小比較", timeSec: 90, timeText: "1.5 分鐘", tip: "設 y=-1 得 x=-1.05, z=-0.972，得 x<y<z[cite: 8, 9]。" },
+        13: { topic: "變分性質判斷", timeSec: 60, timeText: "1.0 分鐘", tip: "由 x=ky/z^2 移項求常數結構[cite: 8, 9]。" },
+        14: { topic: "二次函數頂點坐標", timeSec: 60, timeText: "1.0 分鐘", tip: "頂點 (-b, c) 在第二象限，b<0 且 c>0[cite: 8, 9]。" },
+        15: { topic: "圓錐切割增加表面積", timeSec: 90, timeText: "1.5 分鐘", tip: "增加面積為 2 個截面三角形 2*(10*12/2)=120[cite: 8, 9]。" },
+        16: { topic: "圓弓形與三角形面積", timeSec: 120, timeText: "2.0 分鐘", tip: "圓心角 60°，扇形面積加三角形面積[cite: 8, 9]。" },
+        17: { topic: "等腰與等邊三角形倒角", timeSec: 150, timeText: "2.5 分鐘", tip: "倒角推導 BE=CE，在 ΔBCE 中求角[cite: 8, 9]。" },
+        18: { topic: "正方形全等三角形角度", timeSec: 150, timeText: "2.5 分鐘", tip: "證明雙重全等 ΔPST ≅ ΔRSV 及 ΔSTU ≅ ΔSVU[cite: 8, 9]。" },
+        19: { topic: "平行四邊形相似面積比", timeSec: 150, timeText: "2.5 分鐘", tip: "相似比 DE:GC=2:3，求 ΔCDE 面積逆推平行四邊形[cite: 8, 9]。" },
+        20: { topic: "正多邊形內外角關係", timeSec: 90, timeText: "1.5 分鐘", tip: "內外角互補求邊數 n=16 及內角和 2520°[cite: 8, 9]。" },
+        21: { topic: "圓內接平行四邊形", timeSec: 90, timeText: "1.5 分鐘", tip: "圓心角為圓周角 2 倍推導 ∠ADC=60°[cite: 8, 9]。" },
+        22: { topic: "圓內接四邊形相似比", timeSec: 150, timeText: "2.5 分鐘", tip: "直徑性質求邊長，相似三角形面積比解 CD[cite: 8, 9]。" },
+        23: { topic: "直角三角形三角比化簡", timeSec: 90, timeText: "1.5 分鐘", tip: "連續套用餘弦求 BC=l cos^2 x，得 AB=l sin^2 x[cite: 8, 9]。" },
+        24: { topic: "直線圖截距判斷", timeSec: 75, timeText: "1.2 分鐘", tip: "讀取 x, y 截距正負號判定 a>0, b>0, c<0[cite: 8, 9]。" },
+        25: { topic: "兩直線垂直交點求參數", timeSec: 120, timeText: "2.0 分鐘", tip: "中點 (0, 2.5) 與垂直斜率 m1*m2=-1 解 a=-12[cite: 8, 9]。" },
+        26: { topic: "兩直線等距軌跡", timeSec: 60, timeText: "1.0 分鐘", tip: "角平分線為一對互相垂直的直線[cite: 8, 9]。" },
+        27: { topic: "圓直徑斜率求參數", timeSec: 120, timeText: "2.0 分鐘", tip: "圓心 (-k/2, k/2) 與 (5,0) 斜率為 -6 解 k=-12[cite: 8, 9]。" },
+        28: { topic: "古典概率方程", timeSec: 75, timeText: "1.2 分鐘", tip: "列方程 n/(30+n) = 1/n 按機解 n=6[cite: 8, 9]。" },
+        29: { topic: "箱形圖讀圖判斷", timeSec: 60, timeText: "1.0 分鐘", tip: "讀圖判斷 Q3 與最大值均為 60，中位數 20 小於平均數[cite: 8, 9]。" },
+        30: { topic: "統計量大小判斷", timeSec: 90, timeText: "1.5 分鐘", tip: "代入 m=5 及 m=7 快速確認中位數與全距範圍[cite: 8, 9]。" }
+    };
+
+    // 各等級專屬策略配置[cite: 8, 9]
+    const levelStrategies = {
+        L2: {
+            targetQ: "18 / 30 題", correct: "16 – 18 題", timeline: ["慢做精選 18 題代數與直出題（每題 3.5 分鐘）[cite: 8, 9]", "放棄其餘 12 題幾何與證明題，最後猜答[cite: 8, 9]"],
+            targetQuestions: [1,2,4,5,6,7,9,10,11,12,13,14,15,20,24,26,28,29],
+            abandon: "Q3, Q8, Q16–Q19, Q21–Q23, Q25, Q27, Q30 (共 12 題)[cite: 8, 9]"
+        },
+        L3: {
+            targetQ: "22 / 30 題", correct: "20 – 22 題", timeline: ["完成精選 22 題（每題 2.8 分鐘）[cite: 8, 9]", "放棄 8 題繁複幾何證明題[cite: 8, 9]"],
+            targetQuestions: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,20,21,23,24,26,28,29],
+            abandon: "Q16, Q17, Q18, Q19, Q22, Q25, Q27, Q30 (共 8 題)[cite: 8, 9]"
+        },
+        L4: {
+            targetQ: "26 / 30 題", correct: "24 – 26 題", timeline: ["攻克 26 題（每題 2.3 分鐘）[cite: 8, 9]", "放棄 4 題多步幾何論證大題（Q17, Q18, Q19, Q22）[cite: 8, 9]"],
+            targetQuestions: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,20,21,23,24,25,26,27,28,29,30],
+            abandon: "Q17, Q18, Q19, Q22 (共 4 題)[cite: 8, 9]"
+        },
+        L5: {
+            targetQ: "30 題全通", correct: "28 – 30 題", timeline: ["第一輪（30分鐘）：速通 24 題常規題[cite: 8, 9]", "第二輪（15分鐘）：攻堅 6 題幾何與坐標大題[cite: 8, 9]"],
+            targetQuestions: Array.from({length: 30}, (_, i) => i + 1),
+            abandon: "第一輪暫時取捨 6 題：Q17, Q18, Q19, Q22, Q25, Q27 [第二輪集中攻克][cite: 8, 9]"
+        }
+    };
+
+    let currentLevel = 'L4';
+    let currentMode = 'strategy';
+
+    let practiceRunning = false;
+    let currentQ = 1;
+    const totalQuestions = 30;
+    let totalSecondsLeft = 45 * 60; // 45 分鐘倒數
+    let totalElapsedSeconds = 0;
+    let currentQSeconds = 0;
+    let mainTimerInterval = null;
+    let qTimerInterval = null;
+    let questionRecords = [];
+    let wakeLock = null;
+
+    async function requestWakeLock() {
+        if ('wakeLock' in navigator) {
+            try { wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {}
+        }
+    }
+
+    function releaseWakeLock() {
+        if (wakeLock) { wakeLock.release().then(() => { wakeLock = null; }); }
+    }
+
+    function switchMode(mode) {
+        currentMode = mode;
+        document.getElementById('tab-strategy').classList.toggle('active', mode === 'strategy');
+        document.getElementById('tab-timer').classList.toggle('active', mode === 'timer');
+        document.getElementById('section-strategy').classList.toggle('hidden', mode !== 'strategy');
+        document.getElementById('section-timer').classList.toggle('hidden', mode !== 'timer');
+        document.getElementById('timer-target-level').innerText = getLevelLabel(currentLevel);
+    }
+
+    function getLevelLabel(lvl) {
+        if (lvl === 'L2') return 'Level 2';
+        if (lvl === 'L3') return 'Level 3';
+        if (lvl === 'L4') return 'Level 4';
+        return 'Level 5+';
+    }
+
+    function setLevel(lvl) {
+        currentLevel = lvl;
+        updateSelectorUI('level-selector', lvl);
+        document.getElementById('timer-target-level').innerText = getLevelLabel(lvl);
+        renderStrategy();
+    }
+
+    function updateSelectorUI(containerId, activeVal) {
+        const btns = document.querySelectorAll(`#${containerId} .btn`);
+        btns.forEach(btn => {
+            if (btn.textContent.includes(activeVal) || btn.getAttribute('onclick').includes(activeVal)) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    function renderStrategy() {
+        const strategy = levelStrategies[currentLevel];
+        document.getElementById('stat-target-questions').innerText = strategy.targetQ;
+        document.getElementById('stat-target-correct').innerText = strategy.correct;
+        document.getElementById('table-level-title').innerText = getLevelLabel(currentLevel);
+
+        const timelineList = document.getElementById('strategy-timeline');
+        timelineList.innerHTML = '';
+        strategy.timeline.forEach(item => {
+            const li = document.createElement('li');
+            li.innerText = item;
+            timelineList.appendChild(li);
+        });
+
+        const tbody = document.getElementById('questions-tbody');
+        tbody.innerHTML = '';
+        strategy.targetQuestions.forEach(qNum => {
+            const item = mockData[qNum];
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>Q${qNum}</strong></td>
+                <td>${item.topic}</td>
+                <td><span style="color: var(--primary-light); font-weight:700;">${item.timeText}</span></td>
+                <td>${item.tip}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const abandonBox = document.getElementById('abandon-container');
+        const abandonTitle = document.getElementById('abandon-title');
+        const abandonDesc = document.getElementById('abandon-desc');
+        const abandonQuestions = document.getElementById('abandon-questions');
+
+        if (currentLevel === 'L5') {
+            abandonBox.style.background = '#fef3c7';
+            abandonBox.style.borderColor = '#fde68a';
+            abandonTitle.style.color = '#b45309';
+            abandonTitle.innerText = '⏳ 第一輪必須暫時取捨題號（留待第二輪攻堅）';
+            abandonDesc.innerText = '嚴禁在第一輪卡關超過 30 秒，以下題目留待 30–45 分鐘冷靜攻克：';
+        } else {
+            abandonBox.style.background = '#fff1f2';
+            abandonBox.style.borderColor = '#fecdd3';
+            abandonTitle.style.color = '#dc2626';
+            abandonTitle.innerText = '⚠️ 建議果斷放棄 / 填卡猜答題號';
+            abandonDesc.innerText = '遇到以下耗時或高難度題目，完全不思考，留待最後 5 分鐘全填同一選項（如全填 C）猜答：';
+        }
+        abandonQuestions.innerText = strategy.abandon;
+    }
+
+    function formatTime(totalSec) {
+        const m = Math.floor(totalSec / 60).toString().padStart(2, '0');
+        const s = (totalSec % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    function startPractice() {
+        requestWakeLock();
+        practiceRunning = true;
+        currentQ = 1;
+        totalSecondsLeft = 45 * 60;
+        totalElapsedSeconds = 0;
+        currentQSeconds = 0;
+        questionRecords = [];
+
+        document.getElementById('timer-idle-panel').classList.add('hidden');
+        document.getElementById('timer-active-panel').classList.remove('hidden');
+        document.getElementById('timer-report-panel').classList.add('hidden');
+
+        updateTimerDisplay();
+
+        mainTimerInterval = setInterval(() => {
+            if (totalSecondsLeft > 0) {
+                totalSecondsLeft--;
+                totalElapsedSeconds++;
+                document.getElementById('total-time-display').innerText = formatTime(totalSecondsLeft);
+                document.getElementById('total-elapsed-text').innerText = `已用時間：${formatTime(totalElapsedSeconds)}`;
+            } else {
+                finishPractice();
+            }
+        }, 1000);
+
+        qTimerInterval = setInterval(() => {
+            currentQSeconds++;
+            document.getElementById('current-q-display').innerText = formatTime(currentQSeconds);
+            const qDisplay = document.getElementById('current-q-display');
+            if (currentQSeconds > 130) {
+                qDisplay.style.color = 'var(--danger)';
+            } else if (currentQSeconds > 80) {
+                qDisplay.style.color = 'var(--warning)';
+            } else {
+                qDisplay.style.color = 'var(--success)';
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        const detail = mockData[currentQ];
+        document.getElementById('current-q-badge').innerText = `Q${currentQ} / ${totalQuestions}`;
+        document.getElementById('current-q-display').innerText = "00:00";
+        document.getElementById('current-q-display').style.color = 'var(--success)';
+        document.getElementById('current-q-hint').innerText = `策略建議配時：約 ${detail.timeText}`;
+
+        if (currentQ === totalQuestions) {
+            document.getElementById('btn-next-question').innerText = "🏁 完成最後一題 (Q30) 並查看對比報告";
+        } else {
+            document.getElementById('btn-next-question').innerText = `✅ 完成 Q${currentQ}，進入 Q${currentQ + 1}`;
+        }
+    }
+
+    function recordAndNext(status = "completed") {
+        if (!practiceRunning) return;
+
+        questionRecords.push({
+            qNum: currentQ,
+            q: `Q${currentQ}`,
+            seconds: currentQSeconds,
+            formatted: formatTime(currentQSeconds),
+            status: status
+        });
+
+        if (currentQ >= totalQuestions) {
+            finishPractice();
+        } else {
+            currentQ++;
+            currentQSeconds = 0;
+            updateTimerDisplay();
+        }
+    }
+
+    function skipQuestion() {
+        recordAndNext("skipped");
+    }
+
+    function finishPractice() {
+        releaseWakeLock();
+        practiceRunning = false;
+        clearInterval(mainTimerInterval);
+        clearInterval(qTimerInterval);
+
+        if (questionRecords.length < currentQ && currentQ <= totalQuestions) {
+            questionRecords.push({
+                qNum: currentQ,
+                q: `Q${currentQ}`,
+                seconds: currentQSeconds,
+                formatted: formatTime(currentQSeconds),
+                status: "completed"
+            });
+        }
+
+        document.getElementById('timer-active-panel').classList.add('hidden');
+        document.getElementById('timer-report-panel').classList.remove('hidden');
+        renderComparisonReport();
+    }
+
+    function renderComparisonReport() {
+        const strategy = levelStrategies[currentLevel];
+        document.getElementById('report-level-title').innerText = getLevelLabel(currentLevel);
+        document.getElementById('report-total-time').innerText = formatTime(totalElapsedSeconds);
+
+        let matchCount = 0;
+        let overtimeCount = 0;
+        const reportTbody = document.getElementById('report-tbody');
+        reportTbody.innerHTML = '';
+
+        questionRecords.forEach(item => {
+            const detail = mockData[item.qNum];
+            const isTargetQ = strategy.targetQuestions.includes(item.qNum);
+            
+            let statusBadge = "";
+            let diffTip = "";
+
+            if (item.status === "skipped") {
+                statusBadge = `<span class="badge-status status-skip">⏭️ 已跳過</span>`;
+                diffTip = isTargetQ ? "此題為目標必拿題，第二輪務必補做！" : "✅ 符合策略取捨，最後填卡猜答。";
+                if (!isTargetQ) matchCount++;
+            } else if (!isTargetQ && currentLevel !== 'L5' && item.seconds > 60) {
+                statusBadge = `<span class="badge-status status-alert">⚠️ 違反取捨</span>`;
+                diffTip = `<strong>策略衝突：</strong>${getLevelLabel(currentLevel)} 建議果斷放棄猜答，你在本題耗費了 ${item.formatted}！`;
+                overtimeCount++;
+            } else if (item.seconds > detail.timeSec + 40) {
+                statusBadge = `<span class="badge-status status-warn">⏱️ 嚴重超時</span>`;
+                diffTip = `<strong>速度偏慢：</strong>建議配時為 ${detail.timeText}，多用 fx-50FH 代 π/e 加速。`;
+                overtimeCount++;
+            } else {
+                statusBadge = `<span class="badge-status status-ok">✅ 完美達標</span>`;
+                diffTip = `<strong>節奏極佳：</strong>耗時符合 ${getLevelLabel(currentLevel)} 預算。`;
+                matchCount++;
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${item.q}</strong></td>
+                <td><span style="font-weight:700;">${item.formatted}</span></td>
+                <td><span style="color: var(--primary-light); font-weight:600;">${detail.timeText}</span></td>
+                <td>${statusBadge}</td>
+                <td>
+                    <div>${diffTip}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">💡 建議解法：${detail.tip}</div>
+                </td>
+            `;
+            reportTbody.appendChild(tr);
+        });
+
+        const matchRate = Math.round((matchCount / questionRecords.length) * 100) || 0;
+        document.getElementById('report-match-rate').innerText = `${matchRate}%`;
+        document.getElementById('report-overtime-count').innerText = `${overtimeCount} 題`;
+    }
+
+    function resetPractice() {
+        document.getElementById('timer-idle-panel').classList.remove('hidden');
+        document.getElementById('timer-active-panel').classList.add('hidden');
+        document.getElementById('timer-report-panel').classList.add('hidden');
+    }
+
+    function exportCSV() {
+        let csvContent = "data:text/csv;charset=utf-8,題號,實際耗時(秒),實際耗時(分:秒),建議配時,狀態,策略建議\n";
+        questionRecords.forEach(row => {
+            const detail = mockData[row.qNum];
+            csvContent += `${row.q},${row.seconds},${row.formatted},${detail.timeText},${row.status},"${detail.tip}"\n`;
+        });
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `Mock07_SectionA_${currentLevel}_Report.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && practiceRunning) {
+            e.preventDefault();
+            recordAndNext();
+        }
+    });
+
+    window.onload = () => {
+        renderStrategy();
+    };
+</script>
+
+</body>
+</html>
